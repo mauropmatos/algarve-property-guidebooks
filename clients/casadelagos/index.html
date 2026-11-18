@@ -58,6 +58,7 @@ body.locked{overflow:hidden}
 .gut{padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px))}
 .col{max-width:640px;margin:0 auto}
 a{color:var(--link);text-underline-offset:3px}
+.tlink{overflow-wrap:anywhere}
 button{font-family:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 svg{flex:none}
@@ -496,12 +497,12 @@ const ICON = {
 
 const TABS = [
   {id:"home", label:"Home"},
-  {id:"arrive", label:"Arrive"},
-  {id:"house", label: S.property_type === "apartment" ? "Apartment" : S.property_type === "villa" ? "Villa" : "House"},
+  {id:"arrive", label:"Arrival"},
+  {id:"house", label:"Property"},
   {id:"explore", label:"Explore"},
   {id:"checkout", label:"Checkout"}
 ];
-const TABLABEL = {home:"Home",arrive:"Arrive",house: S.property_type === "apartment" ? "Apartment" : S.property_type === "villa" ? "Villa" : "House",explore:"Explore",checkout:"Checkout",help:"Contacts"};
+const TABLABEL = {home:"Home",arrive:"Arrival",house:"Property",explore:"Explore",checkout:"Checkout",help:"Contacts"};
 
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -553,6 +554,17 @@ const hostCard = () => `<div class="hostcard">
 const HOST = `<div class="host">${S.host_photo ? `<img class="avatar" src="${S.host_photo}" alt="" width="56" height="56">` : `<span class="avatar" aria-hidden="true">${esc(S.host_name.charAt(0))}</span>`}<div><div class="host-n">${esc(S.host_name)}</div><div class="host-r">${esc(S.host_role)}</div></div></div>`;
 const page = inner => `<div class="gut panel-pad"><div class="col pbody">${inner}</div></div>`;
 
+// Web addresses typed inside a sentence ("timetables at https://www.aonda.pt") become links.
+// Runs on text that is already escaped. Punctuation right after the address stays outside the link.
+function linkify(html){
+  return html.replace(/\b(?:https?:\/\/|www\.)[^\s<]+/gi, m => {
+    const tail = (/(?:[.,;:!?)\]|]|&quot;|&gt;)+$/.exec(m) || [""])[0];
+    const u = tail ? m.slice(0, -tail.length) : m;
+    if (!/[a-z0-9]\.[a-z]{2,}/i.test(u)) return m;
+    return `<a class="tlink" href="${/^www\./i.test(u) ? "https://" + u : u}" target="_blank" rel="noopener">${u}</a>${tail}`;
+  });
+}
+const rich = s => linkify(esc(s));
 function parsePlaces(str){
   return String(str || "").split(" | ").filter(x => x.trim()).map(p => {
     const parts = p.split(" — ").map(x => x.trim());
@@ -563,7 +575,7 @@ function parsePlaces(str){
 }
 function linkLabel(url){ return /google\.com\/maps/.test(url) ? "Map" : "Website"; }
 function placeHTML(p, id){
-  return `<div class="place"${id ? ` id="${id}"` : ""}><div class="place-name">${esc(p.name)}</div>${p.desc ? `<div class="place-desc">${esc(p.desc)}</div>` : ""}${p.url ? `<a class="maplink" href="${esc(p.url)}" target="_blank" rel="noopener">${linkLabel(p.url)}</a>` : ""}</div>`;
+  return `<div class="place"${id ? ` id="${id}"` : ""}><div class="place-name">${rich(p.name)}</div>${p.desc ? `<div class="place-desc">${rich(p.desc)}</div>` : ""}${p.url ? `<a class="maplink" href="${esc(p.url)}" target="_blank" rel="noopener">${linkLabel(p.url)}</a>` : ""}</div>`;
 }
 function placeList(tab, group, slug, items, limit, kw){
   if (!items.length) return "";
@@ -581,7 +593,7 @@ function trow(tab, id, group, title, ...texts){
   const t = texts.filter(Boolean);
   if (!t.length) return "";
   // A cell can also hold a short list: "Not in the flat, but there are laundries nearby: | Lavandaria X — 5 min — https://…".
-  const body = t.map(x => / \| /.test(x) ? String(x).split(/\s+\|\s+/).filter(Boolean).map(part => / — /.test(part) ? `<div class="places">${parsePlaces(part).map(p => placeHTML(p)).join("")}</div>` : `<p>${esc(part)}</p>`).join("") : `<p>${esc(x)}</p>`).join("");
+  const body = t.map(x => / \| /.test(x) ? String(x).split(/\s+\|\s+/).filter(Boolean).map(part => / — /.test(part) ? `<div class="places">${parsePlaces(part).map(p => placeHTML(p)).join("")}</div>` : `<p>${rich(part)}</p>`).join("") : `<p>${rich(x)}</p>`).join("");
   const plain = t.join(" ").replace(/\s+\|\s+/g, " · ").replace(/\s*—?\s*https?:\/\/\S+/g, "");
   return row(tab, id, group, title, body, plain, plain);
 }
@@ -635,8 +647,8 @@ function tipSection(tab, cats){
 function noteHTML(text){
   const parts = String(text || "").split(/\s+\|\s+/).map(x => x.trim()).filter(Boolean);
   let html = "", list = [];
-  const flush = () => { if (list.length){ html += `<ul class="bullets">${list.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`; list = []; } };
-  parts.forEach(p => { if (/^[-•]\s+/.test(p)) list.push(p.replace(/^[-•]\s+/, "")); else { flush(); html += `<p>${esc(p)}</p>`; } });
+  const flush = () => { if (list.length){ html += `<ul class="bullets">${list.map(x => `<li>${rich(x)}</li>`).join("")}</ul>`; list = []; } };
+  parts.forEach(p => { if (/^[-•]\s+/.test(p)) list.push(p.replace(/^[-•]\s+/, "")); else { flush(); html += `<p>${rich(p)}</p>`; } });
   flush();
   return html;
 }
@@ -705,10 +717,10 @@ function buildArrive(){
     listRow(t, "arrive-transfers", "Getting here", "Transfers and taxis", parsePlaces(S.arrival_transfers)),
     listRow(t, "arrive-carhire", "Getting here", "Car hire", parsePlaces(S.arrival_car_hire)),
     listRow(t, "arrive-train", "Getting here", "Train and bus", parsePlaces(S.arrival_train_bus))].join("");
-  const meet = [MEET ? `<p>${esc(S.meet_greet_note)}</p>` : "", S.early_arrival_note ? `<p>${esc(S.early_arrival_note)}</p>` : ""].join("");
+  const meet = [MEET ? `<p>${rich(S.meet_greet_note)}</p>` : "", S.early_arrival_note ? `<p>${rich(S.early_arrival_note)}</p>` : ""].join("");
   return page(`
   <header class="head"><h1>Your arrival</h1><p class="meta">Check-in from ${esc(S.checkin_time)}</p></header>
-  ${sec("arrive-getting-here", "Getting here", `${facts.length ? `<dl class="facts">${facts.map(f => `<div><dt>${f[0]}</dt><dd>${f[1]}</dd></div>`).join("")}</dl>` : ""}${S.arrival_notes ? `<p>${esc(S.arrival_notes)}</p>` : ""}${hereRows ? `<div class="rows">${hereRows}</div>` : ""}`)}
+  ${sec("arrive-getting-here", "Getting here", `${facts.length ? `<dl class="facts">${facts.map(f => `<div><dt>${f[0]}</dt><dd>${f[1]}</dd></div>`).join("")}</dl>` : ""}${S.arrival_notes ? `<p>${rich(S.arrival_notes)}</p>` : ""}${hereRows ? `<div class="rows">${hereRows}</div>` : ""}`)}
   ${sec("arrive-meet", "When you arrive", meet)}
   ${steps.length ? sec("arrive-steps", "Letting yourself in", `<ol class="steps">${steps.map(x => `<li><span>${esc(x)}</span></li>`).join("")}</ol>` + (KEYS.length ? `<button class="ess-link key-link" type="button" data-jump="house-keys">How each key works</button>` : ""), MEET ? `<p class="sub">If we're meeting you at the ${PLACE}, we'll have the keys. Otherwise, these are the steps.</p>` : "") : ""}
   ${rowsSec("", "Parking and keys", [
@@ -721,7 +733,7 @@ function buildArrive(){
 
 function staffRow(t, id, name, role, text, kw){
   if (!text) return "";
-  return row(t, id, "Who you might see", name ? `${name}, ${role}` : cap(role.replace(/^(our|who) /, "")), `<p>${esc(text)}</p>`, text, text + " " + kw);
+  return row(t, id, "Who you might see", name ? `${name}, ${role}` : cap(role.replace(/^(our|who) /, "")), `<p>${rich(text)}</p>`, text, text + " " + kw);
 }
 // Keys and the safe: which keys the guest gets, how to recognise each one and how to turn it,
 // then how the room safe works. Guests ask about both all the time, so it's shown open, not folded away.
@@ -739,14 +751,14 @@ function keysSection(t){
   const spot = S.safe_spot ? cap(String(S.safe_spot).trim().replace(/\.$/, "")) + "." : "";
   if (S.keys_info || KEYS.length){
     reg(t, "house-keys", title, "Your keys", [S.keys_info].concat(KEYS.map(k => k.name)).filter(Boolean).join(". "), "keys key how many keys spare key");
-    // "keys" finds this before the keysafe on Arrive.
+    // "keys" finds this before the keysafe on Arrival.
     INDEX[INDEX.length - 1].sect = true;
   }
   KEYS.forEach(k => reg(t, `house-key-${k.n}`, title, k.name, [k.look].concat(k.how).filter(Boolean).join(" "), "key lock unlock turn door"));
   if (S.safe_spot) reg(t, "house-safe", title, "How to use the safe", spot + " " + safeSteps.join(" "), "safe cofre valuables passport money lock code");
   const cards = KEYS.map(k => keyCard(`house-key-${k.n}`, ICON.arrive, k.name, k.look, k.how)).join("") +
     (S.safe_spot ? keyCard("house-safe", ICON.safe, "The safe", spot, safeSteps) : "");
-  const inner = (S.keys_info ? `<p>${esc(S.keys_info)}</p>` : "") + (cards ? `<div class="keycards">${cards}</div>` : "");
+  const inner = (S.keys_info ? `<p>${rich(S.keys_info)}</p>` : "") + (cards ? `<div class="keycards">${cards}</div>` : "");
   return inner ? `<section class="block" id="house-keys"><h2>${esc(title)}</h2>${inner}</section>` : "";
 }
 function buildHouse(){
@@ -757,13 +769,13 @@ function buildHouse(){
   const placeHTMLs = `
   ${INCLUDED.length ? sec("house-provided", "Already here for you", `<ul class="included">${INCLUDED.map(i => `<li>${esc(i)}</li>`).join("")}</ul>`, `<p class="sub">No need to pack any of these.</p>`) : ""}
   ${keysSection(t)}
-  ${rowsSec("", "Comfort", [
-    trow(t, "house-router", "Comfort", "Wi-Fi router", S.router_location, S.wifi_name ? `Network ${S.wifi_name}, password ${S.wifi_password}.` : ""),
-    trow(t, "house-ac", "Comfort", "Air conditioning and heating", S.ac_info, S.heating_info),
-    trow(t, "house-hotwater", "Comfort", "Hot water", S.hot_water),
-    trow(t, "house-tv", "Comfort", "TV", S.tv_info, S.tv_info ? "Please log out of Netflix and any streaming apps before you leave." : ""),
-    trow(t, "house-shutters", "Comfort", "Shutters and windows", S.shutters_windows),
-    trow(t, "house-woodburner", "Comfort", "Wood burner", S.wood_burner)])}
+  ${rowsSec("", "Amenities", [
+    trow(t, "house-router", "Amenities", "Wi-Fi router", S.router_location, S.wifi_name ? `Network ${S.wifi_name}, password ${S.wifi_password}.` : ""),
+    trow(t, "house-ac", "Amenities", "Air conditioning and heating", S.ac_info, S.heating_info),
+    trow(t, "house-hotwater", "Amenities", "Hot water", S.hot_water),
+    trow(t, "house-tv", "Amenities", "TV", S.tv_info, S.tv_info ? "Please log out of Netflix and any streaming apps before you leave." : ""),
+    trow(t, "house-shutters", "Amenities", "Shutters and windows", S.shutters_windows),
+    trow(t, "house-woodburner", "Amenities", "Wood burner", S.wood_burner)])}
   ${rowsSec("", "Kitchen and laundry", [
     trow(t, "house-kitchen", "Kitchen and laundry", "Kitchen", S.kitchen_info),
     trow(t, "house-oven", "Kitchen and laundry", "Oven", S.oven),
@@ -771,29 +783,30 @@ function buildHouse(){
     trow(t, "house-coffee", "Kitchen and laundry", "Coffee machine", S.coffee_machine),
     trow(t, "house-washing", "Kitchen and laundry", "Washing machine", S.washing_machine),
     trow(t, "house-tapwater", "Kitchen and laundry", "Tap water", S.tap_water)])}
-  ${rowsSec("", `Around the ${PLACE}`, [
-    trow(t, "house-bins", `Around the ${PLACE}`, "Bins and recycling", S.bins_location),
-    trow(t, "house-bathroom", `Around the ${PLACE}`, "Bathroom and toilets", S.bathroom_info, S.plumbing_info),
-    trow(t, "house-fuse", `Around the ${PLACE}`, "Fuse box and water valve", S.fuse_box),
-    trow(t, "house-gas", `Around the ${PLACE}`, "Gas", S.gas_info),
-    trow(t, "house-fire", `Around the ${PLACE}`, "Fire safety", S.fire_safety),
-    trow(t, "house-security", `Around the ${PLACE}`, "Locks and night light", S.security_info, S.security_light),
-    trow(t, "house-alarm", `Around the ${PLACE}`, "Alarm", S.alarm),
-    trow(t, "house-manuals", `Around the ${PLACE}`, "Appliance manuals", S.manuals_location)])}
+  ${rowsSec("", `Useful ${PLACE} info`, [
+    APT ? trow(t, "house-bins", `Useful ${PLACE} info`, "Bins and recycling", S.bins_location) : "",
+    trow(t, "house-bathroom", `Useful ${PLACE} info`, "Bathroom and toilets", S.bathroom_info, S.plumbing_info),
+    trow(t, "house-fuse", `Useful ${PLACE} info`, "Fuse box and water valve", S.fuse_box),
+    trow(t, "house-gas", `Useful ${PLACE} info`, "Gas", S.gas_info),
+    trow(t, "house-fire", `Useful ${PLACE} info`, "Fire safety", S.fire_safety),
+    trow(t, "house-security", `Useful ${PLACE} info`, "Locks and night light", S.security_info, S.security_light),
+    trow(t, "house-alarm", `Useful ${PLACE} info`, "Alarm", S.alarm),
+    trow(t, "house-manuals", `Useful ${PLACE} info`, "Appliance manuals", S.manuals_location)])}
   ${rowsSec("", APT ? "Balcony and terrace" : "Outside", [
     trow(t, "house-terrace", "Outside", APT ? "Balcony" : "Terrace", S.outdoor_space),
     trow(t, "house-bbq", "Outside", "Barbecue", S.bbq_info),
     trow(t, "house-sunbeds", "Outside", "Sunbeds and beach kit", S.sun_products),
     trow(t, "house-fruit", "Outside", "Fruit trees", S.fruit_trees),
     trow(t, "house-mosquitoes", "Outside", "Mosquitoes and insects", S.pests_info),
-    trow(t, "house-pool", "Outside", "Pool", APT ? "" : S.pool)])}
+    trow(t, "house-pool", "Outside", "Pool", APT ? "" : S.pool),
+    APT ? "" : trow(t, "house-bins", "Outside", "Bins and recycling", S.bins_location)])}
   ${rowsSec("", "Who you might see", [
     staffRow(t, "house-maria", S.staff_housekeeper_name, `who looks after the ${PLACE}`, S.staff_housekeeper, "housekeeping housekeeper cleaner cleaning towels"),
     staffRow(t, "house-gardener", S.staff_gardener_name, "our gardener", S.staff_gardener, "gardener garden"),
     staffRow(t, "house-poolcare", S.staff_pool_name, "who looks after the pool", S.staff_pool, "pool cleaner pool maintenance"),
     trow(t, "house-longstay", "Who you might see", "Longer stays", S.long_stay_cleaning)])}
-  ${rules.length ? sec("house-rules", "A few house rules", `<ul class="bullets">${rules.map(r => `<li>${esc(r)}</li>`).join("")}</ul>${S.smoking_areas ? `<p>${esc(S.smoking_areas)}</p>` : ""}${S.al_licence ? `<p class="small">Licence ${esc(S.al_licence)}</p>` : ""}`) : ""}`;
-  const tips = sec("house-extra", "Good to know", S.extra_notes ? (reg(t, "house-extra", "", "Good to know", S.extra_notes), `<p>${esc(S.extra_notes)}</p>`) : "") + tipSection(t, ["Home & comfort", "Pests & wildlife"]);
+  ${rules.length ? sec("house-rules", "A few house rules", `<ul class="bullets">${rules.map(r => `<li>${rich(r)}</li>`).join("")}</ul>${S.smoking_areas ? `<p>${rich(S.smoking_areas)}</p>` : ""}${S.al_licence ? `<p class="small">Licence ${esc(S.al_licence)}</p>` : ""}`) : ""}`;
+  const tips = sec("house-extra", "Good to know", S.extra_notes ? (reg(t, "house-extra", "", "Good to know", S.extra_notes), `<p>${rich(S.extra_notes)}</p>`) : "") + tipSection(t, ["Home & comfort", "Pests & wildlife"]);
   if (!APT) return page(`
   <header class="head"><h1>Your ${TYPE === "villa" ? "villa" : "home"}${TOWN ? ` in ${esc(TOWN)}` : ""}</h1><p class="meta">${esc(S.bedrooms_capacity)}</p></header>
   ${placeHTMLs}
@@ -811,7 +824,7 @@ function buildHouse(){
       trow(t, "bldg-post", b, "Post and deliveries", S.building_post)]),
     rowsSec("", "Building rules", [trow(t, "bldg-rules", b, "Building rules", S.building_rules)]),
     rowsSec("", "Concierge", [trow(t, "bldg-concierge", b, "Concierge", S.building_concierge)])].join("");
-  INDEX.filter(e => e.id.indexOf("bldg-") === 0).forEach(e => { e.kick = "Apartment · The building"; });
+  INDEX.filter(e => e.id.indexOf("bldg-") === 0).forEach(e => { e.kick = "Property · The building"; });
   return page(`
   <header class="head"><h1>Your apartment${TOWN ? ` in ${esc(TOWN)}` : ""}</h1><p class="meta">${esc(S.bedrooms_capacity)}${S.building_name ? ` · ${esc(S.building_name)}` : ""}</p></header>
   ${bRows ? `<div class="seg viewseg" role="tablist" aria-label="Apartment or building">
@@ -1607,7 +1620,7 @@ document.addEventListener("keydown", e => {
 })();
 
 // ---- Section shortcuts on the long tabs ----
-const SHORT = {"Already here for you":"Provided","Keys and the safe":"Keys and safe","Your keys":"Keys","Kitchen and laundry":"Kitchen","Who you might see":"People","A few house rules":"Rules","Local know-how":"Know-how","Where to eat and drink":"Eat and drink","Supermarkets and markets":"Supermarkets","Money and post":"Money","With kids":"Kids","Around the house":"Around the house"};
+const SHORT = {"Already here for you":"Included","Keys and the safe":"Keys and safe","Your keys":"Keys","Kitchen and laundry":"Kitchen","Who you might see": APT ? "Staff" : "House staff","A few house rules":"Rules","Local know-how":"Know-how","Where to eat and drink":"Eat and drink","Supermarkets and markets":"Supermarkets","Money and post":"Money","With kids":"Kids"};
 // One shortcut row per view: House and Explore, and for apartments one each for the apartment and the building.
 ["house", "explore"].forEach(tab => {
   const panel = $("#panel-" + tab);

@@ -20,7 +20,7 @@ Client pages are paid deliverables and cannot break.
 - Delete the branch after merge.
 
 ## The template is current — use it
-_template/index.html IS the master. Version 2 (Nov 2026, branch redesign-v2) is the guest guide redesign: Home, Arrive, House, Explore and Checkout tabs, a Contacts sheet, search, and quick fixes. It is built from the approved prototype in Claude's workspace, so do not hand-edit large parts of it; template changes go back through that source.
+_template/index.html IS the master. Version 2 (Nov 2026, branch redesign-v2) is the guest guide redesign: Home, Arrival, Property, Explore and Checkout tabs, a Contacts sheet, search, and quick fixes. It was built from the approved prototype in Claude's workspace, so do not hand-edit large parts of it. Since 17 Nov 2026 the template is AHEAD of that prototype (tab and section names, Bins under Outside, web addresses in text become links, all from Natasha's feedback), so never regenerate the template from the prototype without carrying those changes over.
 - A client page is still a copy with two swaps: `REPLACE-SLUG` (image folder) and `REPLACE-SHEET-ID` (in SHEET_URL). Both sit in the PER-CLIENT SETTINGS block at the top of the script.
 - It reads the new sheet keys first and falls back to the old ones (contact_primary_name, host_availability, flexibility, luggage_storage, included_items), so an old sheet still renders before its new rows are added.
 - It keeps the last good copy of the sheet on the guest's phone and opens from it when the signal is weak (4 second wait). With no copy and no signal, it shows a "try again" screen instead of an empty page.
