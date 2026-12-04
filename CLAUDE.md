@@ -25,10 +25,11 @@ _template/index.html IS the master. Version 2 (Nov 2026, branch redesign-v2) is 
 - It reads the new sheet keys first and falls back to the old ones (contact_primary_name, host_availability, flexibility, luggage_storage, included_items), so an old sheet still renders before its new rows are added.
 - It keeps the last good copy of the sheet on the guest's phone and opens from it when the signal is weak (4 second wait). With no copy and no signal, it shows a "try again" screen instead of an empty page.
 - Photos: hero.jpg, optional host.jpg (the host's face on the cards), and the gallery files named in the sheet's `photos` row ("living-room — Living room | terrace — The terrace"). Missing files are skipped.
-- expiry_date and tips_hide work as before. The Tips Library is now built into the page (73 tips), not fetched from the Tips sheet.
+- expiry_date works as before. The Tips Library is now built into the page (73 tips), not fetched from the Tips sheet.
+- `tips_hide` (Dec 2026) takes, comma separated: tip ids ("ants, cockroaches"), `property` (removes the "Local know-how" section from the Property tab, its shortcut and its search results; Explore and Contacts keep theirs), or `all` (every tab). A know-how section with no tips left never shows, so there is no empty heading. First used on O Marafado (a studio guest room) at the owner's request.
 - The "Add a note" Google Form is not in version 2 (open question for Mauro).
 - The old test tools (test-live-sheet.mjs, test-empty-keys.mjs, make-preview.mjs) were written for version 1 and do not test version 2. Claude runs the version 2 gate (all client sheets, broken and empty sheets, offline, phone widths, accessibility) from its workspace until they are replaced.
-Client pages on version 1 (cantinhodapraia, luzbeachhouse, omarafado, joao-demo, pdm10) keep working unchanged until each is moved, one at a time, with its own phone test.
+cantinhodapraia, luzbeachhouse, omarafado and joao-demo are on version 2 from branch luzbeachhouse-v2 (merged together, Dec 2026). pdm10 is still on version 1 and keeps working unchanged until it is moved, with its own phone test.
 
 ## New client checklist (the whole job)
 1. Sheet: in the GuestPage Drive, copy "GuestPage Master Property Sheet (copy per client)", rename to the property, fill it during onboarding. Share: anyone with the link, viewer (required for CSV export). Column C is guidance for filling — the page reads only columns A and B.
@@ -51,7 +52,9 @@ Client pages on version 1 (cantinhodapraia, luzbeachhouse, omarafado, joao-demo,
 - Delivery email covers: the live link, the QR card attachment, the sheet link with edit instructions, the payment details.
 
 ## Clients (live)
-cantinhodapraia · luzbeachhouse · omarafado · pdm10 · joao-demo (demo page, safe to copy nothing from)
+cantinhodapraia · luzbeachhouse · omarafado · pdm10 · joao-demo
+joao-demo is Casinha 23, a paid live page (guestpagealgarve.com/casinha23), not a demo. The folder name is historical.
+NEVER rename clients/joao-demo or the Vercel project: the printed Casinha 23 QR card points at algarve-property-guidebooks.vercel.app/clients/joao-demo, so either rename kills that card.
 pdm10 is the one legacy page: its hero lives at root /assets/images/pdm10-hero.jpg by relative path. Every other client keeps everything under its own folder.
 
 ## Known legacy (delete when convenient, nothing references them)
